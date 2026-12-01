@@ -39,6 +39,7 @@ class Scope:
     key: str
     writes: bool
     approval_timeout_s: float
+    code: str = "off"  # run(code): off | on (beside the other tools) | only (instead of search, describe, read)
 
 
 @dataclass(frozen=True)
@@ -110,18 +111,23 @@ def load(path: str, env: Mapping[str, str] = os.environ) -> Config:
         _check(
             where,
             s,
-            {"upstream_route", "key_env", "writes", "approval_timeout_s"},
+            {"upstream_route", "key_env", "writes", "approval_timeout_s", "code"},
             frozenset({"upstream_route", "key_env", "writes"}),
         )
         writes = "off" if s["writes"] is False else s["writes"]  # YAML 1.1 reads a bare `off` as False
         if writes not in ("approve", "off"):
             raise ConfigError(f"{where}.writes: must be 'approve' or 'off', got {s['writes']!r}")
+        code = s.get("code", "off")
+        code = {False: "off", True: "on"}.get(code, code) if isinstance(code, bool) else code  # YAML 1.1: bare off/on
+        if code not in ("off", "on", "only"):
+            raise ConfigError(f"{where}.code: must be 'off', 'on' or 'only', got {s.get('code')!r}")
         scopes[name] = Scope(
             name=name,
             upstream_route=s["upstream_route"],
             key=_env(env, s["key_env"], where),
             writes=writes == "approve",
             approval_timeout_s=float(s.get("approval_timeout_s", default_timeout)),
+            code=code,
         )
 
     approval = None

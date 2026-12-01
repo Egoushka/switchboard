@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- `run(code)`, behind `scopes.<name>.code: on | only`: a Python script chains read tools in a child process and returns only its final value. Writes are refused inside it. Spec: `docs/specs/2026-12-01-code-mode.md` (issue #7).
+
 ## [1.0.0] - 2026-10-06
 
 ### Added

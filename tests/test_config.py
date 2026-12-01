@@ -42,6 +42,7 @@ def test_loads_scopes_servers_and_secrets(tmp_path):
     [
         (BASE + "extra: 1\n", "unknown key"),
         (BASE.replace("writes: approve", "writes: maybe"), "must be 'approve' or 'off'"),
+        (BASE.replace("writes: approve", "writes: approve, code: sometimes"), "must be 'off', 'on' or 'only'"),
         (BASE.replace('read: ["^(get|list)_"]', 'read: ["(unclosed"]'), r"servers\.telegram\.read"),
         (BASE.replace(APPROVAL, ""), "approval: required"),
         (BASE.replace("TG_ME, timeout", "TG_BAD, timeout"), "TG_BAD"),
@@ -72,3 +73,9 @@ def test_approval_is_optional_without_writes(tmp_path):
 def test_approver_id_must_be_digits(tmp_path):
     with pytest.raises(ConfigError, match="digits"):
         load(write(tmp_path, BASE), {**ENV, "TG_ME": "@yehor"})
+
+
+def test_code_defaults_off_and_reads_on_and_only(tmp_path):
+    cfg = load(write(tmp_path, BASE.replace("writes: approve", "writes: approve, code: only").replace("writes: off,", "writes: off, code: on,")), ENV)
+    assert cfg.scopes["homelab"].code == "only" and cfg.scopes["homelab-ro"].code == "on"
+    assert load(write(tmp_path, BASE), ENV).scopes["homelab"].code == "off"

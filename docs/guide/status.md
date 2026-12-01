@@ -33,7 +33,7 @@ The 91 tests call no network service outside `127.0.0.1`. They run switchboard i
 | Catalog lines when the gateway is down or silent at start | works | [test_integration.py](../../tests/test_integration.py) |
 | Through a real agentgateway, reads and approved or denied writes | works | [tests/smoke](../../tests/smoke/), [ci.yml](../../.github/workflows/ci.yml) |
 | Container image, built, smoke-tested and pushed on a tag | works | [Dockerfile](../../Dockerfile), [ci.yml](../../.github/workflows/ci.yml) |
-| A recorded measurement of the tool-list saving | not yet | [measure.py](../../scripts/measure.py) |
+| `run(code)` token saving on 10 recorded tasks | works | [measurement.md](measurement.md), [codemode_bench.py](../../scripts/codemode_bench.py) |
 | stdio transport | not yet | [server.py](../../src/switchboard/server.py) |
 | Config reload without a restart | not yet | [`__main__.py`](../../src/switchboard/__main__.py) |
 | State that survives a restart | not yet | [approval.py](../../src/switchboard/approval.py), [shaping.py](../../src/switchboard/shaping.py) |
@@ -74,7 +74,6 @@ Nothing is partial.
 
 Nothing in the repository plans these; it has no roadmap.
 
-- **A recorded measurement of the tool-list saving.** [measure.py](../../scripts/measure.py) prints the size of a route's tool definitions, but the repository records no output. No figure in it backs the README's "instead of hundreds".
 - **stdio transport.** [server.py](../../src/switchboard/server.py) serves MCP over Streamable HTTP only.
 - **Config reload without a restart.** [`__main__.py`](../../src/switchboard/__main__.py) loads the config once.
 - **State that survives a restart.** Pending approvals ([approval.py](../../src/switchboard/approval.py)) and cut results ([shaping.py](../../src/switchboard/shaping.py)) live in memory.
