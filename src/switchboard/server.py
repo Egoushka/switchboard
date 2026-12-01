@@ -224,6 +224,7 @@ class ScopeTools:
 
         async def search(query: str, server: str) -> Any:
             _, index = await self.tools.get()
+            # derive: the page search itself is capped at (limit clamp in ScopeTools.search)
             return [{"tool": t.name, "verb": t.verb, "summary": t.summary} for t in index.search(query, server=server, limit=20)]
 
         async def stubs(names: list[str]) -> str:

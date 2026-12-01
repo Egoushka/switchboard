@@ -13,7 +13,7 @@ import anyio
 from anyio.streams.buffered import BufferedByteReceiveStream
 
 # The wall-clock bound for one run: the same ceiling an approved write gets.
-RUN_TIMEOUT_S = 300
+RUN_TIMEOUT_S = 300  # derive: the same ceiling as WRITE_TIMEOUT_S in server.py
 BANNED_ATTRS = frozenset({"format", "format_map", "mro"})
 BANNED_PREFIXES = ("_", "gi_", "ag_", "cr_", "f_", "tb_")
 BUILTINS = ["abs", "all", "any", "bool", "dict", "enumerate", "filter", "float", "int", "isinstance", "len", "list", "map", "max", "min", "print", "range", "reversed", "round", "set", "sorted", "str", "sum", "tuple", "zip", "None", "True", "False", "Exception", "ValueError", "KeyError", "TypeError", "IndexError"]
