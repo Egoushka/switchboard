@@ -30,6 +30,10 @@ def fake_upstream():
         data = {"day": day or "2026-09-27", "score": 81, "contributors": None, "tags": []}
         return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(data))], structured_content=data)
 
+    async def oura_days(n: int = 30) -> types.CallToolResult:
+        data = {"days": [{"day": f"d{i}", "score": 50 + i, "notes": "x" * 500} for i in range(n)]}
+        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(data))], structured_content=data)
+
     async def oura_big() -> types.CallToolResult:
         return types.CallToolResult(content=[types.TextContent(type="text", text="x" * 20_000)])
 
@@ -46,6 +50,7 @@ def fake_upstream():
         return types.CallToolResult(content=[types.TextContent(type="text", text="added slowly")])
 
     server.add_tool(oura_sleep, name="oura_sleep", description="One night's sleep score and contributors.")
+    server.add_tool(oura_days, name="oura_days", description="Sleep days with scores and notes.")
     server.add_tool(oura_big, name="oura_big", description="A very large sleep export.")
     server.add_tool(oura_fail, name="oura_fail", description="Always fails.")
     server.add_tool(notes_add, name="notes_add", description="Add a note.")
@@ -62,6 +67,8 @@ def config():
         scopes={
             "homelab": Scope("homelab", "/mcp/homelab", "k", True, 1.0),
             "homelab-ro": Scope("homelab-ro", "/mcp/homelab", "k", False, 1.0),
+            "code-on": Scope("code-on", "/mcp/homelab", "k", False, 1.0, "on"),
+            "code-only": Scope("code-only", "/mcp/homelab", "k", True, 1.0, "only"),
         },
         servers={"oura": Server(about="Oura ring — sleep", read=(re.compile("."),)), "notes": Server(about="Notes")},
     )
@@ -150,7 +157,7 @@ async def test_read_only_scope_lists_four_small_tools_with_the_catalog():
         tools = (await client.list_tools()).tools
     assert [t.name for t in tools] == ["search", "describe", "read", "more"]
     search = next(t for t in tools if t.name == "search")
-    assert "- notes (2 tools): Notes" in search.description and "- oura (3 tools): Oura ring — sleep" in search.description
+    assert "- notes (2 tools): Notes" in search.description and "- oura (4 tools): Oura ring — sleep" in search.description
     assert len(json.dumps([t.model_dump(mode="json", by_alias=True, exclude_none=True) for t in tools])) <= 8000  # S1
 
 
@@ -460,7 +467,7 @@ async def test_metrics_count_calls_chars_approvals_and_the_catalog():
     assert delta["read_ok"] == 2 and delta["read_error"] == 1  # oura_big is a successful read
     assert delta["write_ok"] == 1 and delta["approved"] == 1 and delta["denied"] == 1 and delta["waits"] == 2
     assert delta["upstream"] > 20_000 and 0 < delta["returned"] < delta["upstream"]
-    assert sample("switchboard_catalog_tools", scope="homelab") == 5
+    assert sample("switchboard_catalog_tools", scope="homelab") == 6
 
 
 @pytest.mark.anyio
@@ -470,3 +477,98 @@ async def test_metrics_count_upstream_failures():
     async with switchboard(connect=refusing(fail_first=10**6)) as (base, _, _), mcp(base, "homelab-ro") as client:
         await client.call_tool("search", {"query": "sleep"})
     assert sample("switchboard_upstream_errors_total", **labels) > before
+
+
+async def run(c, code, **kw):
+    return await c.call_tool("run", {"code": code, **kw})
+
+
+@pytest.mark.anyio
+async def test_run_chains_calls_and_returns_only_the_final_value():
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        assert sorted(t.name for t in (await c.list_tools()).tools) == ["describe", "more", "read", "run", "search"]
+        got = await run(
+            c,
+            "days = call('oura_days', n=40)['days']\n"
+            "best = max(days, key=lambda d: d['score'])\n"
+            "result = {'best': best['day'], 'count': len(days)}",
+        )
+        assert json.loads(text(got)) == {"best": "d39", "count": 40}
+        assert "xxxx" not in text(got) and len(text(got)) < 60  # the 20k of intermediate notes stayed in the script
+
+
+@pytest.mark.anyio
+async def test_code_only_replaces_the_read_tools_and_keeps_write():
+    async with switchboard() as (base, _, _), mcp(base, "code-only") as c:
+        assert sorted(t.name for t in (await c.list_tools()).tools) == ["more", "run", "write"]
+
+
+@pytest.mark.anyio
+async def test_run_search_stubs_and_print_fallback():
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        got = await run(c, "result = [h['tool'] for h in search('sleep')]")
+        assert "oura_sleep" in json.loads(text(got))
+        got = await run(c, "print(stubs('oura_days'))")
+        assert text(got).startswith("def oura_days(n: int = None) -> Any:")
+        got = await run(c, "x = 1")
+        assert "assign the final value" in text(got)
+
+
+@pytest.mark.anyio
+async def test_run_refuses_a_write_tool_and_runs_nothing():
+    async with switchboard() as (base, _, writes), mcp(base, "code-only") as c:
+        got = await run(c, "result = call('notes_add', text='x')")
+        assert got.is_error and "write tool" in text(got) and writes == []
+        got = await run(c, "try:\n    call('notes_add', text='x')\nexcept Exception as e:\n    result = str(e)")
+        assert "write tool" in text(got) and writes == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import os",
+        "result = ().__class__",
+        "result = '{0.__class__}'.format(1)",
+        "result = (x for x in [1]).gi_frame",
+        "class A: pass",
+        "result = open('/etc/passwd').read()",
+        "result = __import__('os')",
+        "result = eval('1')",
+        "result = getattr(1, 'real')",
+    ],
+)
+async def test_run_refuses_escapes(code):
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        got = await run(c, code)
+        assert got.is_error, text(got)
+
+
+@pytest.mark.anyio
+async def test_run_reports_errors_and_upstream_failures():
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        got = await run(c, "result = 1 / 0")
+        assert got.is_error and "ZeroDivisionError" in text(got)
+        got = await run(c, "result = call('oura_fail')")
+        assert got.is_error and "rate limited" in text(got)
+        got = await run(c, "result = call('nope')")
+        assert got.is_error and "unknown tool" in text(got)
+        got = await run(c, "result = (")
+        assert got.is_error and "syntax" in text(got)
+
+
+@pytest.mark.anyio
+async def test_run_pages_a_big_final_value_with_more():
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        got = await run(c, "result = call('oura_days', n=40)", max_chars=500)
+        assert "more" in text(got) and "result_id" in text(got)
+
+
+@pytest.mark.anyio
+async def test_run_stops_a_script_that_runs_too_long(monkeypatch):
+    from switchboard import codemode
+
+    monkeypatch.setattr(codemode, "RUN_TIMEOUT_S", 1)
+    async with switchboard() as (base, _, _), mcp(base, "code-on") as c:
+        got = await run(c, "while True:\n    pass")
+        assert got.is_error and "stopped" in text(got)

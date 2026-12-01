@@ -21,11 +21,11 @@ from starlette.applications import Starlette
 from starlette.responses import PlainTextResponse
 from starlette.routing import Route
 
-from switchboard import metrics
+from switchboard import codemode, metrics
 from switchboard.approval import ApprovalUnavailable, Approver
 from switchboard.catalog import ToolInfo, compact_schema, render_catalog
 from switchboard.config import Config, Scope
-from switchboard.shaping import QueryError, ResultCache, render, upstream_chars, window
+from switchboard.shaping import QueryError, ResultCache, pick, render, upstream_chars, window
 from switchboard.upstream import ToolCache, Upstream, UpstreamError
 
 log = logging.getLogger(__name__)
@@ -209,6 +209,48 @@ class ScopeTools:
         }
         audit.info(json.dumps(line, ensure_ascii=False))
 
+    async def run(self, code: str, max_chars: int | None = None) -> types.CallToolResult:
+        async def call(name: str, args: dict[str, Any]) -> Any:
+            t = await self.lookup(name)
+            if t.verb != "read":
+                raise Refusal(f"{name} is a write tool; writes are not available inside run, use write(tool, args, reason)")
+            result = await self.upstream.call_tool(t.name, args, retry=True)
+            metrics.calls.labels(self.scope.name, t.server, "read", "error" if result.is_error else "ok").inc()
+            metrics.result_chars.labels(self.scope.name, t.server, "upstream").inc(upstream_chars(result))
+            data, text, _ = pick(result)
+            if result.is_error:
+                raise Refusal(f"{name} failed: {text if text is not None else json.dumps(data)}"[:2000])
+            return data if text is None else text
+
+        async def search(query: str, server: str) -> Any:
+            _, index = await self.tools.get()
+            return [{"tool": t.name, "verb": t.verb, "summary": t.summary} for t in index.search(query, server=server, limit=20)]
+
+        async def stubs(names: list[str]) -> str:
+            lines = []
+            for name in names[:20]:
+                t = await self.lookup(name)
+                lines.append(codemode.stub(t.name, t.description, t.input_schema))
+            return "\n".join(lines)
+
+        try:
+            out = await codemode.run(code, call, search, stubs)
+        except codemode.CodeRefused as e:
+            raise Refusal(str(e)) from None
+        metrics.calls.labels(self.scope.name, "code", "run", "error" if "error" in out else "ok").inc()
+        if "error" in out:
+            raise Refusal(out["error"])
+        if "value" in out:
+            body = json.dumps(out["value"], separators=(",", ":"), ensure_ascii=False)
+        else:
+            body = out.get("printed", "") or "(no result: assign the final value to `result`)"
+        limits = self.cfg.results
+        size = limits.max_chars if max_chars is None else max(1, min(max_chars, limits.hard_max_chars))
+        if len(body) > size:
+            body = window(body, 0, size, self.results.put(body, size, self.scope.name))
+        metrics.result_chars.labels(self.scope.name, "code", "returned").inc(len(body))
+        return ok(body)
+
     async def more(self, result_id: str, offset: int) -> types.CallToolResult:
         cached = self.results.get(result_id, self.scope.name)
         if cached is None:
@@ -233,15 +275,25 @@ def descriptions(catalog: str) -> dict[str, str]:
             "Run a [write] tool. Waits for Yehor to approve it on his phone; reason is shown to him. Returns denied or "
             "expired if he does not approve, and nothing runs. Same query and max_chars as read."
         ),
+        "run": (
+            "Run a Python script that chains read tools and returns only its final value. In it: call('tool_name', arg=...) "
+            "runs a [read] tool and returns its JSON; search(query, server='') lists tools; stubs('tool', ...) returns typed "
+            "signatures; json.loads/dumps. No imports. Assign the answer to `result`; filter, join and count inside the "
+            "script so big intermediate results never come back. Writes are refused here: use write. max_chars as in read.\n"
+            "Servers:\n" + catalog
+        ),
         "more": "The next page of a truncated result: the result_id and offset from its trailer.",
     }
 
 
 def register(server: MCPServer, tools: ScopeTools, catalog: str) -> None:
     d = descriptions(catalog)
-    server.add_tool(guarded(tools.search), name="search", description=d["search"], annotations=READ_ONLY)
-    server.add_tool(guarded(tools.describe), name="describe", description=d["describe"], annotations=READ_ONLY)
-    server.add_tool(guarded(tools.read), name="read", description=d["read"], annotations=READ_ONLY)
+    if tools.scope.code != "only":
+        server.add_tool(guarded(tools.search), name="search", description=d["search"], annotations=READ_ONLY)
+        server.add_tool(guarded(tools.describe), name="describe", description=d["describe"], annotations=READ_ONLY)
+        server.add_tool(guarded(tools.read), name="read", description=d["read"], annotations=READ_ONLY)
+    if tools.scope.code != "off":
+        server.add_tool(guarded(tools.run), name="run", description=d["run"], annotations=READ_ONLY)
     if tools.scope.writes and tools.approver is not None:
         server.add_tool(guarded(tools.write), name="write", description=d["write"], annotations=WRITE)
     server.add_tool(guarded(tools.more), name="more", description=d["more"], annotations=READ_ONLY)

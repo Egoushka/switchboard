@@ -23,6 +23,7 @@ switchboard was written for one operator's own gateway. It has one approver per 
 | `describe` | description and input schema of up to 5 tools | every scope |
 | `read` | runs a tool your config marks as read | every scope |
 | `write` | runs a tool after a person approves the call | scopes with `writes: approve` |
+| `run` | a script that chains read tools and returns only its final value | scopes with `code: on` or `only` |
 | `more` | the next page of a result that was cut | every scope |
 
 A scope with `writes: off` lists four tools. [test_integration.py](../../tests/test_integration.py) checks both lists (`test_read_only_scope_lists_four_small_tools_with_the_catalog`, `test_writable_scope_adds_write`). The [reference](reference.md#tools) has every argument.

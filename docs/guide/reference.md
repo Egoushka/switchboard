@@ -43,6 +43,20 @@ A `max_chars` you pass is clamped to between 1 and `results.hard_max_chars`.
 
 **`more`** returns the page at `offset`, the same size as the first page, with a trailer until the last page. At or past the end it returns `[end of result: <n> chars]`.
 
+### run
+
+`run(code, max_chars?)` is offered in scopes with `code: on` or `code: only`. `code` is a Python script that chains read tools; only its final value comes back, so the intermediate results never enter the agent's context.
+
+| inside the script | meaning |
+|---|---|
+| `call('tool', arg=...)` | runs a `[read]` tool and returns its JSON (or its text); a write tool, an unknown tool or a failing tool raises an error the script can catch |
+| `search(query, server='')` | `[{tool, verb, summary}]` |
+| `stubs('tool', ...)` | typed Python signatures from the tools' schemas, one line per tool |
+| `json.loads`, `json.dumps`, `print` | and plain builtins; no imports |
+| `result = ...` | the final value, returned as JSON and paged with `more` like any result; if unset, the `print` output is returned |
+
+Writes never run inside a script: each stays a separate `write` call, approved on the phone. The script runs in a child process with no credentials and an empty environment; switchboard makes every call for it. The code is checked before it runs (no imports, classes, dunder or frame attributes, `str.format`), but that check is defence in depth: the boundary is that the script reaches only read tools the scope already offers. A Python escape would still have the child's network, so keep `code` off on a route whose read tools you would not hand to an untrusted script. A run is stopped after 300 s, and the child's memory is capped at a quarter of the container's limit.
+
 ## Tool errors
 
 switchboard returns these as tool results with `isError: true`, which the model can read and act on (`guarded` in [server.py](../../src/switchboard/server.py)).
@@ -72,6 +86,7 @@ A YAML file, read once at start from the path in `SWITCHBOARD_CONFIG` (`load` in
 | `scopes.<name>.upstream_route` | required | path after `upstream` for this scope's session |
 | `scopes.<name>.key_env` | required | variable holding the gateway key for that route |
 | `scopes.<name>.writes` | required | `approve` or `off`; a bare YAML `off` works too |
+| `scopes.<name>.code` | `off` | `on` adds `run` beside the other tools; `only` offers `run`, `more` and `write` instead of `search`, `describe` and `read` |
 | `scopes.<name>.approval_timeout_s` | `approval.timeout_s` | seconds this scope waits for a tap |
 | `servers` | none | one entry per gateway target |
 | `servers.<target>.about` | required | the catalog line; search matches it too |

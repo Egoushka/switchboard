@@ -36,7 +36,8 @@ wanted a person, not the tool's own description of itself, to decide what may wr
 ## What it does
 
 - **Five tools instead of hundreds.** `search` finds a tool, `describe` returns its arguments, `read` runs it,
-  `write` runs it after approval, `more` pages a long result.
+  `write` runs it after approval, `more` pages a long result. A scope can add `run(code)`: a script chains read tools
+  and only its final value reaches the agent's context.
 - **Config decides what reads.** A tool is `read` only if the config says so. A server with no entry is all
   `write`, and a `destructiveHint` always forces `write`.
 - **Approvals you can trust.** Each write shows every argument on Telegram, with zero-width and bidi characters
