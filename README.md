@@ -84,6 +84,36 @@ its arguments and the agent's reason to Telegram and runs the call once if Appro
 | Tests | 91, all offline, plus a smoke test against a real agentgateway | [status](docs/guide/status.md) |
 | Users | 1, me | counted |
 
+## Measure your own setup
+
+`uv run switchboard measure [config.json]` reads your MCP client config (Claude Code, Claude Desktop, Cursor, OpenCode or a plain `mcpServers` file), connects to every server and prints what its tools cost an agent before it does anything, against the same tools behind switchboard.
+Tokens are characters / 4 of name, description and input schema, the estimate of [measurement](docs/guide/measurement.md); `--json` prints the same as JSON.
+A server that cannot be reached is listed with its reason and does not fail the run; header values and secrets in env vars never print. Sample, on the author's own setup:
+
+```text
+server            tools    tokens
+homelab-infra        60    15,793
+context7              2     1,279
+roslyn                0         0
+homelab-memory       47    17,781
+homelab-langfuse     53    12,657
+prompts-chat         17     5,051
+switchboard           5     1,346
+total               184    53,908
+
+Heaviest tools:
+    2,252  hindsight_create_mental_model (homelab-memory)
+    2,109  hindsight_create_page (homelab-memory)
+    2,057  hindsight_update_page_node (homelab-memory)
+    2,040  hindsight_update_mental_model (homelab-memory)
+    1,521  langfuse_listObservations (homelab-langfuse)
+
+Behind switchboard:
+  5 tool definitions (search, describe, read, write, more) with your server list: 564 tokens
+  a typical search result: 215 tokens
+  before the first call: 779 tokens, against 53,908 now (saving 98.6%)
+```
+
 ## Docs
 
 - [Overview](docs/guide/index.md): who it is for, the tools, limits, status

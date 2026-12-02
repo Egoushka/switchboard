@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 
 import httpx2
 import prometheus_client
@@ -16,6 +17,10 @@ from switchboard.upstream import Upstream, http_session
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["measure"]:
+        from switchboard.measure import main as measure
+
+        raise SystemExit(measure(sys.argv[2:]))
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     # httpx2 logs every request URL at INFO, and the Telegram URL carries the bot token.
     for name in ("httpx2", "httpx", "httpcore"):
