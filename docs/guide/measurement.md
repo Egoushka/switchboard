@@ -1,5 +1,9 @@
-# Measurement: run(code) against Claude Code with tool search
-
+---
+title: "Measurement"
+description: "How run(code) was measured against Claude Code with tool search: 82.9% fewer tokens on 10 recorded tasks, the method and its limits, and how `switchboard measure` prices your own setup."
+order: 7
+section: "Project"
+---
 Result (2026-12-01): **82.9% fewer tokens enter the context on 10 recorded tasks** (78,848 to 13,456). The stop rule (under 30% means archive switchboard) does not fire.
 
 ## Method
@@ -33,3 +37,7 @@ Result (2026-12-01): **82.9% fewer tokens enter the context on 10 recorded tasks
 - Each script returns a digest of every result (count, first three items cut to 200 characters; text cut to 300). That digest size is my choice. The saving stays above 30% as long as the `run` arm totals under about 55,000 tokens on these tasks, four times what it measured.
 - The tasks are what this devbox did, mostly log and metric checks. A task whose answer is the whole data gains nothing.
 - Claude Code tool search cost is not counted (it favours arm A); the saving also does not count Claude Code's own cap on a large result.
+
+## Measure your own setup
+
+`switchboard measure [config.json]` reads your MCP client config, connects to every server and prints what its tools cost an agent before the first call, against the same tools behind switchboard. Tokens are characters / 4 of name, description and input schema, the same estimate as above. This is a different number from the 82.9% on this page: that one measures `run(code)` over whole tasks; `measure` prices only the tool definitions. The README has a sample and its limits.
