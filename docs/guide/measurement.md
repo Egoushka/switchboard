@@ -1,6 +1,6 @@
 ---
 title: "Measurement"
-description: "How run(code) was measured against Claude Code with tool search: 82.9% fewer tokens on 10 recorded tasks, the method and its limits, and how `switchboard measure` prices your own setup."
+description: "How run(code) was measured against Claude Code with tool search: 82.9% fewer tokens on 10 tasks, its limits, and `switchboard measure` for your setup."
 order: 7
 section: "Project"
 ---
