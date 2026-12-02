@@ -1,13 +1,13 @@
 ---
 title: "Status and evidence"
-description: "What works, what is partial and what does not exist in switchboard v1.0.0, with the test, file or CI step behind each."
+description: "What works, what is partial and what does not exist in switchboard v1.1.2, with the test, file or CI step behind each."
 order: 6
 section: "Project"
 ---
 
 Each row names its evidence. `works` means a test in this repository covers it. `partial` means part of it has no test, or only the hand-run smoke test covers it. `not yet` means it does not exist.
 
-The 91 tests call no network service outside `127.0.0.1`. They run switchboard in-process or on `127.0.0.1`, with an in-process MCP server standing in for the gateway and a fake standing in for Telegram (`fake_upstream` and `FakeTelegram` in [test_integration.py](../../tests/test_integration.py)). The only run against a real agentgateway is the smoke test in [tests/smoke](../../tests/smoke/): CI runs it on every push, and it uses a fake Telegram Bot API over HTTP.
+The 111 tests call no network service outside `127.0.0.1`. They run switchboard in-process or on `127.0.0.1`, with an in-process MCP server standing in for the gateway and a fake standing in for Telegram (`fake_upstream` and `FakeTelegram` in [test_integration.py](../../tests/test_integration.py)). The only run against a real agentgateway is the smoke test in [tests/smoke](../../tests/smoke/): CI runs it on every push, and it uses a fake Telegram Bot API over HTTP.
 
 ## Status
 
@@ -102,7 +102,7 @@ Nothing in the repository plans these; it has no roadmap.
 
 ## Versions and files
 
-- Version 1.0.0 in [pyproject.toml](../../pyproject.toml) and [`__init__.py`](../../src/switchboard/__init__.py), tagged `v1.0.0`.
+- Version 1.1.2 in [pyproject.toml](../../pyproject.toml) and [`__init__.py`](../../src/switchboard/__init__.py), tagged `v1.1.2`.
 - Python 3.13 or later. The four runtime dependencies are pinned exactly: `mcp` 2.2.0, `jmespath` 1.1.0, `pyyaml` 6.0.3 and `prometheus-client` 0.26.0; [uv.lock](../../uv.lock) pins the rest.
 - The image is `python:3.13-slim` with uv 0.11, runs as user 65534 and exposes ports 8000 and 9109 ([Dockerfile](../../Dockerfile)).
 - The smoke test pins agentgateway v1.5.0 by digest ([compose.yaml](../../tests/smoke/compose.yaml)).
