@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- `switchboard measure [config]`: reads your MCP client config, connects to each server and prints what its tools cost an agent before the first call, against the same servers behind switchboard. `--json` for scripts; secrets in headers are never printed.
+
 ## [1.1.2] - 2026-12-02
 
 ### Fixed
