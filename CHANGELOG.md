@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-02
+
+### Fixed
+
+- A failed upstream request or connect is logged with its cause; before, only "upstream unavailable" reached the caller.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
