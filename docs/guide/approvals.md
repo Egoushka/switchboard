@@ -9,7 +9,7 @@ A scope with `writes: approve` offers the `write` tool. Each call sends a messag
 
 ## What you need
 
-- **A Telegram bot for switchboard alone.** switchboard reads button taps by long-polling the Bot API's `getUpdates` (`BotAPI` in [approval.py](../../src/switchboard/approval.py)), and the [README](../../README.md#writes) asks for a dedicated bot. Create one with Telegram's BotFather and keep its token.
+- **A Telegram bot for switchboard alone.** switchboard reads button taps by long-polling the Bot API's `getUpdates` (`BotAPI` in [approval.py](../../src/switchboard/approval.py)), and the [README](../../README.md#quick-start) asks for a dedicated bot. Create one with Telegram's BotFather and keep its token.
 - **The approver's numeric Telegram user id.** The config refuses anything but digits, so an `@username` does not work ([test_config.py](../../tests/test_config.py), `test_approver_id_must_be_digits`).
 - **A chat between the approver and the bot.** Open the bot in Telegram and press Start: a bot can message only users who have started a chat with it.
 
