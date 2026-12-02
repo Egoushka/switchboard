@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-02
+
+### Fixed
+
+- The upstream session no longer caps one SSE event at the SDK's 1 MiB: the homelab's tool catalog is larger, so every read and run failed with "upstream unavailable".
+
 ## [1.1.1] - 2026-12-02
 
 ### Fixed

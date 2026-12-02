@@ -323,3 +323,18 @@ async def test_reads_recover_after_the_gateway_restarts():
         second_done.set()
         web.should_exit = True
         tg.cancel_scope.cancel()
+
+
+@pytest.mark.anyio
+async def test_the_http_session_lifts_the_sse_event_limit(monkeypatch):
+    seen = {}
+
+    def fake_transport(url, **kwargs):
+        seen.update(kwargs)
+        raise OSError("stop here")
+
+    monkeypatch.setattr("switchboard.upstream.streamable_http_client", fake_transport)
+    with pytest.raises(OSError):
+        async with http_session("http://127.0.0.1:1/mcp", "k")():
+            pass
+    assert seen["max_sse_event_size"] is None

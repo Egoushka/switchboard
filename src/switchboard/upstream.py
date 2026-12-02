@@ -39,7 +39,8 @@ def http_session(url: str, key: str) -> Connect:
     async def connect():
         async with (
             create_mcp_http_client(headers={"Authorization": f"Bearer {key}"}) as http,
-            Client(streamable_http_client(url, http_client=http)) as client,
+            # The whole catalog arrives as one SSE event, and the SDK's 1 MiB default is smaller than the homelab's.
+            Client(streamable_http_client(url, http_client=http, max_sse_event_size=None)) as client,
         ):
             yield client
 
