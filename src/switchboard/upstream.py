@@ -83,6 +83,7 @@ class Upstream:
                     await self._tg.start(self._own)
                 except Exception as e:
                     metrics.upstream_errors.labels(self.label).inc()
+                    log.warning("upstream %s: connect failed", self.label, exc_info=e)
                     raise UpstreamError(f"upstream {self.label} unavailable") from e
             assert self._client is not None
             return self._client
@@ -108,6 +109,7 @@ class Upstream:
                 failure = e
             self._drop(client)
             metrics.upstream_errors.labels(self.label).inc()
+            log.warning("upstream %s: request failed (attempt %d)", self.label, attempt, exc_info=failure)
             if not retry or attempt == 2:
                 raise UpstreamError(f"upstream {self.label} unavailable") from failure
         raise AssertionError("unreachable")

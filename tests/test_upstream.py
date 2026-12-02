@@ -70,6 +70,20 @@ async def test_a_failed_connect_is_an_upstream_error_and_the_next_call_reconnect
 
 
 @pytest.mark.anyio
+async def test_a_failed_connect_is_logged_with_its_cause(caplog):
+    server, _ = fake_upstream()
+    connect, _state = connector(server, fail_first=1)
+    async with anyio.create_task_group() as tg:
+        upstream = Upstream("homelab", connect)
+        upstream.bind(tg)
+        with caplog.at_level("WARNING"), pytest.raises(UpstreamError):
+            await upstream.list_tools()
+        tg.cancel_scope.cancel()
+    record = next(r for r in caplog.records if "connect failed" in r.getMessage())
+    assert record.exc_info is not None
+
+
+@pytest.mark.anyio
 async def test_a_dead_session_is_replaced_for_reads_but_writes_are_not_retried():
     server, _ = fake_upstream()
     connect, state = connector(server)
