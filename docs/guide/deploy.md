@@ -32,7 +32,7 @@ servers:                                  # keyed by the gateway's target name
 ```
 
 - `upstream` plus a scope's `upstream_route` is the URL of that scope's session, here `http://agentgateway:3000/mcp/everything`. switchboard sends the value of the scope's `key_env` variable to it as `Authorization: Bearer`.
-- Each scope becomes an MCP endpoint at `/mcp/<scope>`. Two scopes can read the same route with different `writes`; the [README](../../README.md#config) pairs `everything` with a `readonly` scope.
+- Each scope becomes an MCP endpoint at `/mcp/<scope>`. Two scopes can read the same route with different `writes`; the [README](../../README.md#quick-start) pairs `everything` with a `readonly` scope.
 - `about` is the server's line in the `search` catalog, and search matches its words too. Say what the server is for.
 - The file holds variable names, never secret values.
 
