@@ -2,7 +2,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Egoushka/Egoushka/main/assets/card-switchboard-dark.svg"><img alt="switchboard" src="https://raw.githubusercontent.com/Egoushka/Egoushka/main/assets/card-switchboard-light.svg" width="100%"></picture>
 
 <p>
-  <img alt="status: Parked" src="https://img.shields.io/badge/status-Parked-d4a72c">
+  <img alt="status: Active" src="https://img.shields.io/badge/status-Active-2ea44f">
   <a href="https://github.com/Egoushka/switchboard/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Egoushka/switchboard/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="last commit" src="https://img.shields.io/github/last-commit/Egoushka/switchboard?label=last%20change">
 </p>
@@ -13,7 +13,7 @@
 > One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone.
 
 <!-- readme:status:start -->
-**Parked**. It works; I am not changing it now and may come back.
+**Active**. I work on it this month.
 <!-- readme:status:end -->
 
 ```mermaid
