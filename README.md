@@ -55,6 +55,30 @@ on disk. [What it does not do](docs/guide/index.md#what-it-does-not-do) has the 
 > [!WARNING]
 > `pip install switchboard` installs an unrelated PyPI project. Use the container image or a clone.
 
+## Install
+
+Needs Python 3.13 or newer. Installs the wheel attached to the latest [release](https://github.com/Egoushka/switchboard/releases/latest):
+
+```bash
+pip install "$(curl -fsSL https://api.github.com/repos/Egoushka/switchboard/releases/latest | grep -o 'https://[^"]*\.whl')"
+switchboard --version
+```
+
+First run: write a config (secrets are read from the env vars it names), then start the server.
+
+```bash
+cat > config.yaml <<'YAML'
+upstream: http://127.0.0.1:3000
+ingress_token_env: SWITCHBOARD_INGRESS_TOKEN
+scopes:
+  read: {upstream_route: /mcp/read, key_env: SWITCHBOARD_READ_KEY, writes: "off"}
+YAML
+export SWITCHBOARD_CONFIG=$PWD/config.yaml SWITCHBOARD_INGRESS_TOKEN=change-me SWITCHBOARD_READ_KEY=change-me
+switchboard   # MCP on :8000, /healthz, metrics on :9109
+```
+
+Something wrong? `switchboard doctor` prints a report with the version, platform, which settings are set (never their values) and what failed. Paste it into a bug report; it sends nothing anywhere.
+
 ## Quick start
 
 Runs the smoke test CI runs: switchboard between a real agentgateway and a fake MCP server, with a fake Telegram
