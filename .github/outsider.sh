@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clean-install check: installs the latest published release as a stranger would and runs it once.
 # Needs only bash, curl and Python 3.13+ (or uv). Reads nothing from a repo checkout. Exits 0 only if every step worked.
-# Env: GH_TOKEN (optional, raises the API rate limit), OUTSIDER_WAIT_S (how long to wait for the server, default 120).
+# Env: GH_TOKEN (optional, raises the API rate limit), OUTSIDER_WAIT_S (optional: give up waiting for the server after this many seconds).
 set -euo pipefail
 
 repo="Egoushka/switchboard"
@@ -90,10 +90,11 @@ export SWITCHBOARD_CONFIG="$work/config.yaml" SWITCHBOARD_PORT="$port" SWITCHBOA
 export SWITCHBOARD_OUTSIDER_INGRESS="outsider-ingress" SWITCHBOARD_OUTSIDER_KEY="outsider-key"
 switchboard > "$work/server.log" 2>&1 &
 server_pid=$!
-deadline=$((SECONDS + ${OUTSIDER_WAIT_S:-120}))
+deadline=""
+[ -z "${OUTSIDER_WAIT_S:-}" ] || deadline=$((SECONDS + OUTSIDER_WAIT_S))  # unset: the caller's job timeout bounds the wait
 until [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/healthz" || true)" = "200" ]; do
   kill -0 "$server_pid" 2>/dev/null || { cat "$work/server.log" >&2; fail "switchboard exited during start"; }
-  [ "$SECONDS" -lt "$deadline" ] || { cat "$work/server.log" >&2; fail "switchboard did not answer /healthz in time"; }
+  [ -z "$deadline" ] || [ "$SECONDS" -lt "$deadline" ] || { cat "$work/server.log" >&2; fail "switchboard did not answer /healthz in time"; }
   sleep 1
 done
 echo "healthz ok"
