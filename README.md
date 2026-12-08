@@ -12,6 +12,8 @@
 
 > One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone.
 
+Docs: <https://hrabovskyi.online/projects/switchboard/docs/>
+
 <!-- readme:status:start -->
 **Active**. I work on it this month.
 <!-- readme:status:end -->
