@@ -130,6 +130,7 @@ its arguments and the agent's reason to Telegram and runs the call once if Appro
 - **Something broke or surprised you:** [open an issue](https://github.com/Egoushka/switchboard/issues/new/choose). The
   bug form asks for the output of `switchboard doctor`, which lists the version, platform and which settings are set
   (never their values) and sends nothing anywhere.
+- **A question or an idea:** [start a discussion](https://github.com/Egoushka/switchboard/discussions).
 - **A security problem:** follow the [security policy](https://github.com/Egoushka/switchboard/security/policy), not a public issue.
 
 ## Licence
