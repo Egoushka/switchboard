@@ -1,0 +1,22 @@
+$ switchboard measure
+server            tools    tokens
+homelab-infra        60    15,793
+context7              2     1,279
+roslyn                0         0
+homelab-memory       47    17,781
+homelab-langfuse     53    12,657
+prompts-chat         17     5,051
+switchboard           5     1,346
+total               184    53,908
+
+Heaviest tools:
+    2,252  hindsight_create_mental_model (homelab-memory)
+    2,109  hindsight_create_page (homelab-memory)
+    2,057  hindsight_update_page_node (homelab-memory)
+    2,040  hindsight_update_mental_model (homelab-memory)
+    1,521  langfuse_listObservations (homelab-langfuse)
+
+Behind switchboard:
+  5 tool definitions (search, describe, read, write, more) with your server list: 564 tokens
+  a typical search result: 215 tokens
+  before the first call: 779 tokens, against 53,908 now (saving 98.6%)

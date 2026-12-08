@@ -1,0 +1,1 @@
+{"mcpServers": {"demo": {"command": "uv", "args": ["run", "--frozen", "python", "tests/fake_mcp_stdio.py"]}}}

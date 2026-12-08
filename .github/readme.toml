@@ -1,0 +1,23 @@
+# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+name = "switchboard"
+promise = "One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone."
+kind = "tool"
+tags = ["Python 3.13", "MCP server", "Telegram approvals"]
+# Lines of the same real run (.github/readme/demo.txt).
+specimen = [
+  "$ switchboard measure",
+  "total               184    53,908",
+  "",
+  "Behind switchboard:",
+  "  5 tool definitions: 564 tokens",
+  "  before the first call: 779 tokens,",
+  "  against 53,908 now (saving 98.6%)",
+]
+
+[demo]
+title = "switchboard measure: what 184 tools cost an agent, and what 5 cost"
+transcript = ".github/readme/demo.txt"
+cols = 84
+
+[quickstart]
+image = "python:3.13"
