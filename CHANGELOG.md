@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
 ### Added
 
 - `switchboard doctor`: one paste-able report (version, platform, which settings are set, checks); redacts secrets, private addresses and home paths, sends nothing, exits 1 when a check fails. `switchboard --version`.
