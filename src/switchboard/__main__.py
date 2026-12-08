@@ -1,4 +1,4 @@
-"""Run switchboard: config from SWITCHBOARD_CONFIG, MCP on :8000, Prometheus on :9109."""
+"""Run switchboard: config from SWITCHBOARD_CONFIG, MCP on :8000, Prometheus on :9109. `doctor` and `--version` report instead."""
 
 from __future__ import annotations
 
@@ -17,6 +17,15 @@ from switchboard.upstream import Upstream, http_session
 
 
 def main() -> None:
+    if sys.argv[1:2] in (["--version"], ["version"]):
+        from switchboard import __version__
+
+        print(f"switchboard {__version__}")
+        raise SystemExit(0)
+    if sys.argv[1:2] == ["doctor"]:
+        from switchboard.doctor import main as doctor
+
+        raise SystemExit(doctor(sys.argv[2:]))
     if sys.argv[1:2] == ["measure"]:
         from switchboard.measure import main as measure
 
