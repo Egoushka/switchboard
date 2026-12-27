@@ -18,7 +18,7 @@ for _ in range(600):
         socket.create_connection(("127.0.0.1", int(sys.argv[1])), 1).close()
         sys.exit(0)
     except OSError:
-        time.sleep(0.2)
+        time.sleep(0.2)  # derive: 600 tries at 0.2 s give a slow first start two minutes
 sys.exit(f"nothing listens on port {sys.argv[1]}; see the logs in the demo directory")
 PY
 }
