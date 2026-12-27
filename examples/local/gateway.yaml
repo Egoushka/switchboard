@@ -1,0 +1,20 @@
+# agentgateway: one route with two public MCP reference servers behind it (tool names become <target>_<tool>).
+config:
+  adminAddr: "off"
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - name: tools
+      matches: [{path: {exact: /mcp/tools}}]
+      backends:
+      - mcp:
+          prefixMode: always
+          targets:
+          - name: files
+            stdio: {cmd: npx, args: ["-y", "@modelcontextprotocol/server-filesystem", "examples/local/notes"]}
+          - name: memory
+            stdio:
+              cmd: npx
+              args: ["-y", "@modelcontextprotocol/server-memory"]
+              env: {MEMORY_FILE_PATH: "${DEMO_DIR}/memory.jsonl"}

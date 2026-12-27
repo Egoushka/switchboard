@@ -14,9 +14,129 @@ One MCP front door to every tool behind your gateway: agents see five tools inst
 **Active**. I work on it this month.
 <!-- readme:status:end -->
 
-An agent connected to every MCP server I run reads hundreds of tool definitions before it reads the task, and any
-one of those tools can change something. I wanted the agent to look tools up instead of carrying them all, and I
-wanted a person, not the tool's own description of itself, to decide what may write.
+An agent connected to many MCP servers reads hundreds of tool definitions before it reads the task, and any one of
+those tools can change something. With switchboard it looks tools up when it needs them, and your config and a person
+decide what may write, not the tool's description of itself. (MCP, the Model Context Protocol, is how agents such as
+Claude Code, Cursor or OpenCode call tools.)
+
+`switchboard measure` runs on its own. The server sits behind [agentgateway](https://agentgateway.dev), and writes need
+a Telegram bot.
+
+## What you can do with it
+
+- **Give an agent tools that change things and keep the last word.** A `write` call puts the tool, every argument and
+  the agent's reason on your phone with Approve and Deny. Denied or unanswered means nothing ran.
+  [Approve writes on your phone](docs/guide/approvals.md) sets it up.
+- **See what your MCP servers cost before you install anything else.** One `switchboard measure` command reads the
+  client config you already have (Claude Code, Claude Desktop, Cursor, OpenCode) and prints tokens per server and the
+  heaviest tools. See the [quickstart](#quickstart).
+- **Let the agent chain tools without reading every result.** With `code: on`, `run(code)` calls several read tools
+  from one script and returns only the last value: 82.9% fewer tokens on 10 recorded tasks
+  ([method and limits](docs/guide/measurement.md)).
+- **Give each agent a different reach over the same tools.** A scope is its own endpoint: `writes: "off"` for an
+  unattended job, `writes: approve` for the session you watch. The approval message names the client the gateway
+  reports, so you know which agent is asking.
+- **Answer "what did my agent change?"** Each approved write logs one JSON line before the call and one after, with a
+  hash of the arguments. Prometheus metrics count calls, approvals, the wait for a tap, and result size before and
+  after trimming.
+- **Put ordinary MCP servers behind it, unchanged.** agentgateway starts stdio servers or connects to HTTP ones;
+  switchboard searches all their tools at once. The example below does it with two public reference servers.
+
+## A whole session on your own machine
+
+No Telegram account and no Docker: the repo's fake Telegram taps the buttons (it denies anything containing
+`deny-me`), and a short script plays the agent. You need uv, Node (`npx`) and an agentgateway binary; this is the
+Linux x86_64 one, others are on its [release page](https://github.com/agentgateway/agentgateway/releases/tag/v1.5.0).
+
+```sh
+git clone --depth 1 https://github.com/Egoushka/switchboard && cd switchboard
+python3 -c 'import urllib.request as u; u.urlretrieve("https://github.com/agentgateway/agentgateway/releases/download/v1.5.0/agentgateway-linux-amd64", "agentgateway")'
+chmod +x agentgateway
+sh examples/local/run.sh
+```
+
+[examples/local](examples/local/) holds the gateway config (a filesystem server over three notes, and a memory
+server), the switchboard config, the [agent script](examples/local/agent.py) and the runner. It uses ports 3000, 8000,
+8081 and 9109, some on all interfaces, so run it on a network you trust. The output, trimmed:
+
+```text
+tools the agent sees: search, describe, read, run, write, more
+
+> search {"query": "read a text file", "limit": 3}
+files_read_file [read] — Read the complete contents of a file as UTF-8 text.
+files_read_media_file [read] — Read a file and return its bytes as a base64-encoded content block with a MIME type.
+files_read_text_file [read] — Read the complete contents of a file from the file system as text.
+
+> run ...
+{"kitchen":["order the worktop"],"garden":["fix the gate","buy seeds"],"recipes":[]}
+
+> write {"tool": "memory_create_entities", "args": {"entities": [{"name": "Fix the gate", ...}]}, "reason": "keep the open task"}
+{"entities":[{"name":"Fix the gate","entityType":"task","observations":["from the notes"]}]}
+
+> write {"tool": "memory_create_entities", "args": {"entities": [{"name": "deny-me", ...}]}, "reason": "the person says no"}
+error: denied; nothing was executed
+
+> read {"tool": "memory_read_graph", "query": "entities[].name"}
+["Fix the gate"]
+```
+
+The `run` call read three files in one script; the agent got one line back. The approver's phone showed this for the
+first write:
+
+```text
+Write request · work · work
+memory_create_entities
+keep the open task
+{
+ "entities": [
+  {
+   "name": "Fix the gate",
+   "entityType": "task",
+   "observations": [
+    "from the notes"
+   ]
+  }
+ ]
+}
+```
+
+## Quickstart
+
+You need Python 3.13 or newer, and git. The three servers measured here are Python ones. This prints what
+they cost an agent. No account, no gateway.
+
+```sh
+pip install uv
+cat > mcp.json <<'JSON'
+{"mcpServers": {
+  "git":   {"command": "uvx", "args": ["mcp-server-git"]},
+  "time":  {"command": "uvx", "args": ["mcp-server-time"]},
+  "fetch": {"command": "uvx", "args": ["mcp-server-fetch"]}
+}}
+JSON
+uvx --from git+https://github.com/Egoushka/switchboard switchboard measure mcp.json
+```
+
+The end of the report:
+
+```text
+server  tools    tokens
+git        15     1,852
+time        3       504
+fetch       1       318
+total      19     2,675
+
+Behind switchboard:
+  5 tool definitions (search, describe, read, write, more) with your server list: 534 tokens
+  a typical search result: 54 tokens
+  before the first call: 588 tokens, against 2,675 now (saving 78%)
+```
+
+Now drop `mcp.json` from the command: it finds the client configs in the current directory and your home, and measures
+your own setup. Add `--json` to get the numbers for a script. It starts every server the config lists, as your client
+would.
+
+The saving grows with the number of tools. With a handful of small ones it can be negative, and the report says so.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
@@ -25,30 +145,11 @@ wanted a person, not the tool's own description of itself, to decide what may wr
 
 <sub>One real run of `switchboard measure` on the author's own MCP client config, kept in <a href=".github/readme/demo.txt">.github/readme/demo.txt</a> (the header lines are left out): 184 tools cost 53,908 tokens before the first call; through switchboard, 779. Tokens are characters / 4, the estimate described in <a href="docs/guide/measurement.md">measurement</a>.</sub>
 
-## Quickstart
-
-You need Python 3.13, [uv](https://docs.astral.sh/uv/) and git. This clones the repository, runs the offline unit
-tests that need no gateway, and runs `switchboard measure` against a small stdio MCP server kept in the repo
-(`tests/fake_mcp_stdio.py`). It needs no account, no Telegram bot and no Docker.
-
-```sh
-pip install uv
-git clone --depth 1 https://github.com/Egoushka/switchboard && cd switchboard
-uv sync --frozen
-uv run switchboard --version
-uv run pytest tests/test_catalog.py tests/test_config.py tests/test_shaping.py
-uv run switchboard measure .github/readme/demo-mcp.json
-```
-
-The last command prints the cost of the two tools of that fake server and what the same two would cost behind
-switchboard. With only two tools the five switchboard definitions cost more than they save (the report says so, with a
-negative saving); the saving in the demo above comes from 184 tools.
-
-### Run the server against your gateway
+## Run it against your gateway
 
 Needs an MCP gateway with a route per scope (switchboard was written for [agentgateway](https://agentgateway.dev)),
-a bearer token the gateway sends, and, for `write`, a Telegram bot token and your Telegram user id. Nothing here runs
-without them, so it is not part of the proven quickstart above.
+a bearer token the gateway sends, and, for `write`, a Telegram bot token and your Telegram user id. Replace the
+`change-me` values and the route with yours.
 
 ```text
 cat > config.yaml <<'YAML'
@@ -72,9 +173,8 @@ clients; [Quickstart guide](docs/guide/quickstart.md) runs the full smoke stack 
 ## What it does
 
 - **Five tools instead of hundreds.** `search` finds a tool, `describe` returns its arguments, `read` runs it,
-  `write` runs it after approval, `more` pages a long result. A scope can add `run(code)`: a script chains read tools
-  and only its final value reaches the agent: 82.9% fewer tokens on 10 recorded tasks
-  ([how it was measured, and its limits](docs/guide/measurement.md)).
+  `write` runs it after approval, `more` pages a long result. A scope can add `run(code)`, a script that chains
+  read tools.
 - **Config decides what reads.** A tool is `read` only if the config says so. A server with no entry is all
   `write`, and a `destructiveHint` always forces `write`.
 - **Approvals you can trust.** Each write shows every argument on Telegram, with zero-width and bidi characters
@@ -85,17 +185,6 @@ clients; [Quickstart guide](docs/guide/quickstart.md) runs the full smoke stack 
 - **A measuring command.** `switchboard measure [config.json]` reads your MCP client config (Claude Code, Claude
   Desktop, Cursor, OpenCode or a plain `mcpServers` file), connects to every server and prints what its tools cost an
   agent. A server it cannot reach is listed with its reason; header values and secrets never print.
-
-## What it does not do
-
-- It does not hold client keys or allow-lists: the gateway owns them, and switchboard accepts the one bearer the
-  gateway sends.
-- It does not merge MCP servers: each scope reads one gateway route.
-- It serves MCP over Streamable HTTP only, with no stdio mode.
-- It has one approval channel, a Telegram bot, and one approver per process.
-- It keeps nothing on disk and reads its config once, at start.
-
-The [overview](docs/guide/index.md#what-it-does-not-do) has the full list.
 
 ## How it works
 
@@ -124,6 +213,31 @@ its arguments and the agent's reason to Telegram and runs the call once if Appro
 - [Approvals](docs/guide/approvals.md): what the approver sees, what the agent gets back, the audit log
 - [How it works](docs/guide/how-it-works.md) · [Reference](docs/guide/reference.md) · [Status and evidence](docs/guide/status.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 - [Changelog](CHANGELOG.md)
+
+## What it does not do
+
+- It does not hold client keys or allow-lists: the gateway owns them, and switchboard accepts the one bearer the
+  gateway sends.
+- It does not merge MCP servers: each scope reads one gateway route.
+- It serves MCP over Streamable HTTP only, with no stdio mode.
+- It has one approval channel, a Telegram bot, and one approver per process.
+- It keeps nothing on disk and reads its config once, at start.
+- Its server instructions and some messages are fixed text written for the author's own setup (they name the author
+  and a homelab), with no config key to change them.
+- The `run(code)` script limits are a second line of defence, not a sandbox boundary: a script that broke out of Python
+  could use the process's network ([design note](docs/specs/2026-12-01-code-mode.md#safety)).
+
+The [overview](docs/guide/index.md#what-it-does-not-do) has the full list.
+
+## Where it is going
+
+| | What | Source |
+|---|---|---|
+| Works today | `code: only` scopes, where the agent gets `run` in place of `search`, `describe` and `read` | [reference](docs/guide/reference.md#tools) |
+| Works today | Your own Telegram Bot API server, through `SWITCHBOARD_TELEGRAM_API` | [`__main__.py`](src/switchboard/__main__.py) |
+| Idea | Another approval channel or a second approver; the approver already takes its bot client as an argument | [status](docs/guide/status.md), [approval.py](src/switchboard/approval.py) |
+| Idea | Your own server instructions, so the agent reads about your tools and not the author's | [status](docs/guide/status.md), [server.py](src/switchboard/server.py) |
+| Idea | stdio transport, config reload without a restart, approvals that survive one | [status](docs/guide/status.md) |
 
 ## Help and feedback
 
