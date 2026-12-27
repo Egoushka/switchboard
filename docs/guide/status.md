@@ -39,7 +39,7 @@ The 111 tests call no network service outside `127.0.0.1`. They run switchboard 
 | State that survives a restart | not yet | [approval.py](../../src/switchboard/approval.py), [shaping.py](../../src/switchboard/shaping.py) |
 | Another approval channel, or a second approver | not yet | [config.py](../../src/switchboard/config.py) |
 | Configurable server instructions | not yet | [server.py](../../src/switchboard/server.py) |
-| A PyPI package or a GitHub release | not yet | [ci.yml](../../.github/workflows/ci.yml) |
+| A PyPI package | not yet | [ci.yml](../../.github/workflows/ci.yml) |
 
 ## What works
 
@@ -79,7 +79,7 @@ Nothing in the repository plans these; it has no roadmap.
 - **State that survives a restart.** Pending approvals ([approval.py](../../src/switchboard/approval.py)) and cut results ([shaping.py](../../src/switchboard/shaping.py)) live in memory.
 - **Another approval channel, or a second approver.** `Approval` in [config.py](../../src/switchboard/config.py) holds one bot token and one approver id.
 - **Configurable server instructions.** The server instructions and the tool descriptions are fixed strings in [server.py](../../src/switchboard/server.py).
-- **A PyPI package or a GitHub release.** [ci.yml](../../.github/workflows/ci.yml) publishes only the image, and the name `switchboard` on PyPI belongs to an unrelated project.
+- **A PyPI package.** The name `switchboard` on PyPI belongs to an unrelated project. [ci.yml](../../.github/workflows/ci.yml) publishes the image; the [releases](https://github.com/Egoushka/switchboard/releases) carry a wheel.
 
 ## What CI runs
 

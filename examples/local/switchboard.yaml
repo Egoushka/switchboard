@@ -1,0 +1,8 @@
+upstream: http://127.0.0.1:3000
+ingress_token_env: SWITCHBOARD_TOKEN
+approval: {telegram_token_env: DEMO_BOT_TOKEN, approver_id_env: DEMO_APPROVER_ID, timeout_s: 50}
+scopes:
+  work: {upstream_route: /mcp/tools, key_env: DEMO_GATEWAY_KEY, writes: approve, code: "on"}
+servers:
+  files: {about: "A folder of notes", trust_annotations: true}
+  memory: {about: "A knowledge graph", read: ["^(read|search|open)_"]}

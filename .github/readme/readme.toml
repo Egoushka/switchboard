@@ -1,6 +1,7 @@
-# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+# README system (Egoushka/ci readme-kit): the welcome picture's text, the promise line and the demo come from this file.
 name = "switchboard"
-promise = "One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone."
+promise = "One front door to all your AI agent's tools: it sees five tools instead of hundreds, and every change waits for a tap on your phone."
+welcome = "switchboard: a telephone exchange with 184 tools on the wall and five cords on the desk. Reading goes straight through; changing something rings you first."
 kind = "tool"
 tags = ["Python 3.13", "MCP server", "Telegram approvals"]
 # Lines of the same real run (.github/readme/demo.txt).
