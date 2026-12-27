@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
-  <img alt="switchboard: One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone." src=".github/readme/banner-light.svg" width="100%">
+  <source media="(max-width: 600px)" srcset=".github/readme/welcome-phone.svg">
+  <img alt="switchboard: a telephone exchange with 184 tools on the wall and five cords on the desk. Reading goes straight through; changing something rings you first." src=".github/readme/welcome.svg" width="100%">
 </picture>
 
 <p>
@@ -8,11 +8,7 @@
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
 </p>
 
-One MCP front door to every tool behind your gateway: agents see five tools instead of hundreds, and every write waits for a tap on your phone.
-
-<!-- readme:status:start -->
-**Active**. I work on it this month.
-<!-- readme:status:end -->
+One front door to all your AI agent's tools: it sees five tools instead of hundreds, and every change waits for a tap on your phone.
 
 An agent connected to many MCP servers reads hundreds of tool definitions before it reads the task, and any one of
 those tools can change something. With switchboard it looks tools up when it needs them, and your config and a person
